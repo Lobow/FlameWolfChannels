@@ -1,6 +1,7 @@
 import { app, BrowserWindow, session, shell, WebContents } from 'electron';
 import { IpcChannel } from '../shared/ipc-contract';
 import { SessionManager } from './session-manager';
+import { installWebAuthnTimeout } from './webauthn';
 
 /** Hosts whose pop-ups must stay in-app (OAuth / SSO flows need window.opener). */
 const AUTH_POPUP_HOSTS = [
@@ -91,6 +92,10 @@ export function applySecurityPolicies({ sessions, isAppUrl, getMainWindow }: Sec
 
 /** Rules for the web apps (guest pages inside <webview>). */
 function hardenGuest(contents: WebContents, getMainWindow: () => BrowserWindow | undefined): void {
+  installWebAuthnTimeout(contents);
+  // In-app auth pop-ups (see below) host the same sign-in pages.
+  contents.on('did-create-window', (popup) => installWebAuthnTimeout(popup.webContents));
+
   contents.setWindowOpenHandler(({ url, disposition }) => {
     if (isAuthPopup(url) && disposition !== 'new-window') {
       // A plain link / target=_blank to a login page (e.g. Gmail's "Sign in"):
