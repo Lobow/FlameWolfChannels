@@ -1,0 +1,84 @@
+/* Global design tokens. Defaults = "Graphite" theme (the default);
+   ThemeService overrides them at runtime with the selected theme. */
+:root {
+  --fw-bg: #18181b;
+  --fw-rail: #111113;
+  --fw-sidebar: #1f1f23;
+  --fw-surface: #232327;
+  --fw-surface-alt: #2e2e33;
+  --fw-border: #3a3a40;
+  --fw-text: #f4f4f5;
+  --fw-text-muted: #a1a1aa;
+  --fw-primary: #f97316;
+  --fw-primary-contrast: #18181b;
+  --fw-accent: #facc15;
+  --fw-danger: #ef4444;
+  --fw-success: #22c55e;
+  --fw-badge: #ef4444;
+  --fw-gradient-from: #3f3f46;
+  --fw-gradient-to: #f97316;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--fw-bg);
+  color: var(--fw-text);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+input, textarea { user-select: text; }
+
+.boot { height: 100vh; display: grid; place-items: center; }
+.boot img { width: 120px; height: 120px; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(.92); opacity: .7; } }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--fw-text-muted) 35%, transparent); border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+:focus-visible { outline: 2px solid var(--fw-primary); outline-offset: 2px; }
+
+/* ---- buttons ---- */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 16px; border: 0; border-radius: 10px; cursor: pointer;
+  font: inherit; font-weight: 600;
+  color: var(--fw-primary-contrast);
+  background: linear-gradient(135deg, var(--fw-primary), color-mix(in srgb, var(--fw-primary) 70%, var(--fw-accent)));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--fw-primary) 35%, transparent);
+  transition: transform .12s, filter .12s, opacity .12s;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--fw-text); box-shadow: none; border: 1px solid var(--fw-border); }
+.btn.danger { background: var(--fw-danger); color: #fff; box-shadow: none; }
+.btn.danger.ghost { background: transparent; color: var(--fw-danger); border-color: color-mix(in srgb, var(--fw-danger) 50%, transparent); }
+.btn.big { padding: 12px 22px; font-size: 1rem; }
+
+.icon-btn {
+  display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--fw-text-muted); cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.icon-btn:hover:not(:disabled) { background: var(--fw-surface-alt); color: var(--fw-text); }
+.icon-btn:disabled { opacity: .35; cursor: default; }
+
+/* ---- forms ---- */
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.field > span { font-size: .82rem; font-weight: 600; color: var(--fw-text-muted); }
+.field input {
+  padding: 10px 12px; border-radius: 10px; border: 1px solid var(--fw-border);
+  background: var(--fw-surface-alt); color: var(--fw-text); font: inherit; outline: none;
+}
+.field input:focus { border-color: var(--fw-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fw-primary) 25%, transparent); }
+.field input.ng-invalid.ng-touched { border-color: var(--fw-danger); }
+.toggle { display: flex; align-items: center; gap: 10px; margin: 10px 0; cursor: pointer; }
+input[type="checkbox"] { accent-color: var(--fw-primary); width: 18px; height: 18px; }
+input[type="checkbox"][role="switch"] { width: 36px; }
