@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://buymeacoffee.com/lobow"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48" /></a>
+  <a href="https://github.com/sponsors/Lobow"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48" /></a>
 </p>
 
 A desktop workspace for web apps: put Gmail, WhatsApp, Slack, Teams, Notion and any website in a single
@@ -136,7 +136,7 @@ validated IPC channel, which forwards them to the Go backend on `127.0.0.1` with
 
 If Flame Wolf Channels is useful to you, you can support its development:
 
-<a href="https://buymeacoffee.com/lobow"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48" /></a>
+<a href="https://github.com/sponsors/Lobow"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48" /></a>
 
 ## Credits
 

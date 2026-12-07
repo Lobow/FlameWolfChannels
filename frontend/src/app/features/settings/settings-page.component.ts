@@ -7,7 +7,7 @@ import { I18nService, LanguageSetting, TranslatePipe } from '../../core/i18n/i18
 import { LANGUAGES, NATIVE_LANGUAGE_NAMES, TranslationKey } from '../../core/i18n/translations';
 
 /** Opens in the system browser (never inside the app). */
-export const SUPPORT_URL = 'https://buymeacoffee.com/lobow';
+export const SUPPORT_URL = 'https://github.com/sponsors/Lobow';
 
 type BooleanSetting = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings];
 
