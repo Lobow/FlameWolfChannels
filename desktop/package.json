@@ -2,7 +2,7 @@
   "name": "flame-wolf-channels",
   "productName": "Flame Wolf Channels",
   "desktopName": "flame-wolf-channels.desktop",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Workspace de web apps com múltiplas contas e sessões isoladas.",
   "main": "dist/main/main.js",
   "author": "Flame Wolf Channels",
