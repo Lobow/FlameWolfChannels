@@ -66,12 +66,14 @@ jobs:
       - name: Install dependencies
         shell: bash
         run: |
+          npm install -g npm@12.2.3 # matches frontend/package.json "packageManager"
+          echo "node $(node -v) · npm $(npm -v)"
           for dir in frontend desktop; do
             log="$RUNNER_TEMP/npm-$dir.log"
             if ! npm ci --prefix "$dir" >"$log" 2>&1; then
               cat "$log"
               # Surface the tail as an annotation (readable without opening the raw log).
-              msg=$(tail -n 25 "$log" | sed -e 's/%/%25/g' -e 's/\r//g' | awk 'BEGIN{ORS="%0A"}{print}')
+              msg=$( { echo "node $(node -v) npm $(npm -v)"; grep -m 25 'npm error' "$log"; } | sed -e 's/%/%25/g' -e 's/\r//g' | awk 'BEGIN{ORS="%0A"}{print}')
               echo "::error title=npm ci $dir failed::$msg"
               exit 1
             fi
