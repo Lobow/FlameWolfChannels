@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://buymeacoffee.com/lobow"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48" /></a>
+  <a href="https://github.com/sponsors/Lobow"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48" /></a>
 </p>
 
 Workspace desktop de web apps: reúna Gmail, WhatsApp, Slack, Teams, Notion e qualquer site em uma
@@ -138,7 +138,7 @@ um canal IPC validado, que as repassa ao backend Go em `127.0.0.1` com um token 
 
 Se o Flame Wolf Channels é útil para você, dá para apoiar o desenvolvimento:
 
-<a href="https://buymeacoffee.com/lobow"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48" /></a>
+<a href="https://github.com/sponsors/Lobow"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48" /></a>
 
 ## Créditos
 

@@ -27,4 +27,4 @@ Estas versões ainda **não são assinadas digitalmente**:
 
 ---
 
-If you like the project / Se o projeto te ajuda: [☕ Buy me a coffee](https://buymeacoffee.com/lobow)
+If you like the project / Se o projeto te ajuda: [☕ Buy me a coffee](https://github.com/sponsors/Lobow)
