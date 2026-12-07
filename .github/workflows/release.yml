@@ -1,0 +1,105 @@
+# Builds the desktop app on each OS and publishes it to a GitHub Release.
+# Runs when a version tag (v*) is pushed, or manually for an existing tag.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish (e.g. v0.1.0)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-latest
+            targets: linux-x64,linux-arm64
+            builder: --linux
+            files: release/*.AppImage
+          - os: win
+            runner: windows-latest
+            targets: win-x64,win-arm64
+            builder: --win
+            files: release/*.exe
+          - os: mac
+            runner: macos-latest
+            targets: mac-x64,mac-arm64
+            # No Apple certificate: ad-hoc sign so Apple Silicon can launch it
+            # (hardened runtime would reject the ad-hoc signed Electron framework).
+            builder: --mac -c.mac.identity=- -c.mac.hardenedRuntime=false
+            files: release/*.dmg
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache: false # standard library only: no go.sum to key a cache on
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          npm ci --prefix frontend
+          npm ci --prefix desktop
+
+      - name: Build frontend, desktop and backend
+        shell: bash
+        run: |
+          npm run build:frontend
+          npm run build:desktop
+          node scripts/build-backend.mjs --targets ${{ matrix.targets }}
+
+      - name: Package
+        shell: bash
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder ${{ matrix.builder }} --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Flame Wolf Channels ${{ inputs.tag || github.ref_name }}
+          body_path: .github/release-notes.md
+          files: dist/*
+          fail_on_unmatched_files: true
