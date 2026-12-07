@@ -1,5 +1,10 @@
 # Builds the desktop app on each OS and publishes it to a GitHub Release.
 # Runs when a version tag (v*) is pushed, or manually for an existing tag.
+#
+# Linux and Windows publish the release as soon as they are built. macOS runs
+# on its own (hosted macOS runners can queue for a long time) and adds its
+# packages to the release when it finishes, so a slow or failed Mac build
+# never holds the release back.
 name: Release
 
 on:
@@ -16,7 +21,7 @@ permissions:
 
 jobs:
   build:
-    name: Build (${{ matrix.os }})
+    name: Build
     strategy:
       fail-fast: false
       matrix:
@@ -31,79 +36,30 @@ jobs:
             targets: win-x64,win-arm64
             builder: --win
             files: release/*.exe
-          - os: mac
-            runner: macos-latest
-            targets: mac-x64,mac-arm64
-            # No Apple certificate: ad-hoc sign so Apple Silicon can launch it
-            # (hardened runtime would reject the ad-hoc signed Electron framework).
-            builder: --mac -c.mac.identity=- -c.mac.hardenedRuntime=false
-            files: release/*.dmg
-    runs-on: ${{ matrix.runner }}
-    steps:
-      # actions/checkout does not support SHA-256 repositories yet, so fetch by hand.
-      - name: Checkout (SHA-256 repository)
-        shell: bash
-        env:
-          REF: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
-          AUTH: ${{ github.token }}
-        run: |
-          git init -q --object-format=sha256 .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          basic=$(printf 'x-access-token:%s' "$AUTH" | base64 | tr -d '\n')
-          git -c http.extraheader="AUTHORIZATION: basic $basic" fetch -q --depth 1 origin "$REF"
-          git checkout -q FETCH_HEAD
-          git log -1 --oneline
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+      os: ${{ matrix.os }}
+      runner: ${{ matrix.runner }}
+      targets: ${{ matrix.targets }}
+      builder: ${{ matrix.builder }}
+      files: ${{ matrix.files }}
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26 # same toolchain as development (npm 12)
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: backend/go.mod
-          cache: false # standard library only: no go.sum to key a cache on
-
-      - name: Install dependencies
-        shell: bash
-        run: |
-          npm install -g npm@12.2.3 # matches frontend/package.json "packageManager"
-          echo "node $(node -v) · npm $(npm -v)"
-          for dir in frontend desktop; do
-            log="$RUNNER_TEMP/npm-$dir.log"
-            # `npm install` (not `ci`): the lock file pins every version, but npm's
-            # validation of optional WASM peers (@emnapi/*) differs per platform and
-            # `ci` rejects a lock file that is valid on the machine that wrote it.
-            if ! npm install --prefix "$dir" --no-audit --no-fund >"$log" 2>&1; then
-              cat "$log"
-              # Surface the tail as an annotation (readable without opening the raw log).
-              msg=$( { echo "node $(node -v) npm $(npm -v)"; grep -m 25 'npm error' "$log"; } | sed -e 's/%/%25/g' -e 's/\r//g' | awk 'BEGIN{ORS="%0A"}{print}')
-              echo "::error title=npm install $dir failed::$msg"
-              exit 1
-            fi
-          done
-
-      - name: Build frontend, desktop and backend
-        shell: bash
-        run: |
-          npm run build:frontend
-          npm run build:desktop
-          node scripts/build-backend.mjs --targets ${{ matrix.targets }}
-
-      - name: Package
-        shell: bash
-        working-directory: desktop
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder ${{ matrix.builder }} --publish never
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ matrix.os }}
-          path: ${{ matrix.files }}
-          if-no-files-found: error
+  build-mac:
+    name: Build macOS
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+      os: mac
+      runner: macos-latest
+      targets: mac-x64,mac-arm64
+      # No Apple certificate: ad-hoc sign so Apple Silicon can launch it
+      # (hardened runtime would reject the ad-hoc signed Electron framework).
+      builder: --mac -c.mac.identity=- -c.mac.hardenedRuntime=false
+      files: release/*.dmg
 
   publish:
-    name: Publish release
+    name: Publish release (Linux + Windows)
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -144,6 +100,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
+          pattern: release-{linux,win}
           path: dist
           merge-multiple: true
 
@@ -153,5 +110,25 @@ jobs:
           tag_name: ${{ inputs.tag || github.ref_name }}
           name: Flame Wolf Channels ${{ inputs.tag || github.ref_name }}
           body_path: release-notes.generated.md
+          files: dist/*
+          fail_on_unmatched_files: true
+
+  publish-mac:
+    name: Add macOS to the release
+    needs: [build-mac, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-mac
+          path: dist
+
+      # Same tag: uploads to the release created above and keeps its notes.
+      - name: Upload macOS packages
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           files: dist/*
           fail_on_unmatched_files: true

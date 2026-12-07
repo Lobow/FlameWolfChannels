@@ -1,0 +1,100 @@
+# Builds and packages the desktop app for one OS and uploads the packages as
+# the artifact "release-<os>". Called by release.yml.
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to build (refs/tags/vX.Y.Z)
+        type: string
+        required: true
+      os:
+        description: Artifact suffix (linux, win, mac)
+        type: string
+        required: true
+      runner:
+        type: string
+        required: true
+      targets:
+        description: Backend targets for scripts/build-backend.mjs
+        type: string
+        required: true
+      builder:
+        description: electron-builder arguments
+        type: string
+        required: true
+      files:
+        description: Packages to upload
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ inputs.os }})
+    runs-on: ${{ inputs.runner }}
+    steps:
+      # actions/checkout does not support SHA-256 repositories yet, so fetch by hand.
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        env:
+          REF: ${{ inputs.ref }}
+          AUTH: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          basic=$(printf 'x-access-token:%s' "$AUTH" | base64 | tr -d '\n')
+          git -c http.extraheader="AUTHORIZATION: basic $basic" fetch -q --depth 1 origin "$REF"
+          git checkout -q FETCH_HEAD
+          git log -1 --oneline
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26 # same toolchain as development (npm 12)
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache: false # standard library only: no go.sum to key a cache on
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          npm install -g npm@12.2.3 # matches frontend/package.json "packageManager"
+          echo "node $(node -v) · npm $(npm -v)"
+          for dir in frontend desktop; do
+            log="$RUNNER_TEMP/npm-$dir.log"
+            # `npm install` (not `ci`): the lock file pins every version, but npm's
+            # validation of optional WASM peers (@emnapi/*) differs per platform and
+            # `ci` rejects a lock file that is valid on the machine that wrote it.
+            if ! npm install --prefix "$dir" --no-audit --no-fund >"$log" 2>&1; then
+              cat "$log"
+              # Surface the tail as an annotation (readable without opening the raw log).
+              msg=$( { echo "node $(node -v) npm $(npm -v)"; grep -m 25 'npm error' "$log"; } | sed -e 's/%/%25/g' -e 's/\r//g' | awk 'BEGIN{ORS="%0A"}{print}')
+              echo "::error title=npm install $dir failed::$msg"
+              exit 1
+            fi
+          done
+
+      - name: Build frontend, desktop and backend
+        shell: bash
+        run: |
+          npm run build:frontend
+          npm run build:desktop
+          node scripts/build-backend.mjs --targets ${{ inputs.targets }}
+
+      - name: Package
+        shell: bash
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder ${{ inputs.builder }} --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ inputs.os }}
+          path: ${{ inputs.files }}
+          if-no-files-found: error

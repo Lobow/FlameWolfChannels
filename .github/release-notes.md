@@ -7,6 +7,8 @@
 | macOS | `flame-wolf-channels-*-mac-arm64.dmg` (Apple Silicon) · `*-mac-x64.dmg` (Intel) |
 | Linux | `flame-wolf-channels-*-linux-x86_64.AppImage` · `*-linux-arm64.AppImage` |
 
+> macOS packages are added a few minutes after the others. / Os pacotes do macOS são adicionados alguns minutos depois dos demais.
+
 ### English
 
 These builds are **not code-signed** yet:
