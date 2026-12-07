@@ -41,8 +41,9 @@ import { ISSUES_URL, SUPPORT_URL } from '../../core/links';
       </button>
       <button type="button" class="icon-btn" [class.on]="settings.settings()?.doNotDisturb"
               [title]="(settings.settings()?.doNotDisturb ? 'rail.dndOn' : 'rail.dnd') | t"
+              [attr.aria-pressed]="settings.settings()?.doNotDisturb ?? false"
               (click)="settings.update({ doNotDisturb: !settings.settings()?.doNotDisturb })">
-        <app-icon name="moon" />
+        <app-icon [name]="settings.settings()?.doNotDisturb ? 'bellOff' : 'bell'" />
       </button>
       <button type="button" class="icon-btn" [class.on]="store.view() === 'settings'" [title]="'rail.settings' | t" (click)="store.openSettings()">
         <app-icon name="settings" />
