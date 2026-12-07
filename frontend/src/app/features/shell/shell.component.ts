@@ -4,6 +4,8 @@ import { TranslatePipe } from '../../core/i18n/i18n.service';
 import { BackupService } from '../../core/services/backup.service';
 import { WorkspaceStore } from '../../core/state/workspace.store';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { UpdateDialogComponent } from '../../shared/ui/update-dialog.component';
+import { UpdateService } from '../../core/services/update.service';
 import { AccountFormDialogComponent } from '../accounts/account-form-dialog.component';
 import { AccountRailComponent } from '../accounts/account-rail.component';
 import { SettingsPageComponent } from '../settings/settings-page.component';
@@ -17,7 +19,7 @@ import { WelcomeComponent } from '../welcome/welcome.component';
   selector: 'app-shell',
   imports: [
     AccountRailComponent, AppSidebarComponent, WebviewStackComponent, SettingsPageComponent, WelcomeComponent,
-    AccountFormDialogComponent, AddWebAppDialogComponent, IconComponent, TranslatePipe,
+    AccountFormDialogComponent, AddWebAppDialogComponent, IconComponent, TranslatePipe, UpdateDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown)': 'onKey($event)' },
@@ -53,6 +55,7 @@ import { WelcomeComponent } from '../welcome/welcome.component';
     @if (addingApp() && store.activeAccount(); as account) {
       <app-add-webapp-dialog [account]="account" (closed)="addingApp.set(false)" />
     }
+    <app-update-dialog />
   `,
   styles: `
     :host { display: flex; height: 100vh; overflow: hidden; }
@@ -84,8 +87,10 @@ export class ShellComponent {
   });
 
   constructor() {
+    const destroyRef = inject(DestroyRef);
     const unsubscribe = inject(DESKTOP_BRIDGE).app.onSwitchApp((i) => this.store.selectAppByIndex(i));
-    inject(DestroyRef).onDestroy(unsubscribe);
+    destroyRef.onDestroy(unsubscribe);
+    inject(UpdateService).start(destroyRef);
   }
 
   protected allowDrop(event: DragEvent): void {

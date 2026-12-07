@@ -180,6 +180,18 @@ const ptBR = {
   'backup.replaceMessage': 'Todas as contas, web apps e preferências atuais serão substituídos pelo conteúdo do arquivo. Os logins das contas que não estão no arquivo serão apagados.',
   'backup.replaceConfirm': 'Importar e substituir',
 
+  // updates
+  'update.title': 'Atualização disponível',
+  'update.available': 'Flame Wolf Channels {version} está disponível',
+  'update.current': 'Você está usando a versão {version}.',
+  'update.whatsNew': 'Novidades',
+  'update.hint': 'O download abre no navegador. Instale por cima da versão atual: suas contas, configurações e logins são mantidos.',
+  'update.skip': 'Pular esta versão',
+  'update.later': 'Depois',
+  'update.download': 'Baixar',
+  'update.check': 'Procurar atualizações',
+  'update.upToDate': 'Você já está na versão mais recente.',
+
   // language names (in the current UI language)
   'language.pt-BR': 'Português (Brasil)',
   'language.en-US': 'Inglês (EUA)',
@@ -359,6 +371,18 @@ const enUS: Dictionary = {
   'backup.replaceTitle': 'Import configuration',
   'backup.replaceMessage': 'All current accounts, web apps and preferences will be replaced by the file\'s content. Sign-ins of accounts that are not in the file will be erased.',
   'backup.replaceConfirm': 'Import and replace',
+
+  // updates
+  'update.title': 'Update available',
+  'update.available': 'Flame Wolf Channels {version} is available',
+  'update.current': 'You are using version {version}.',
+  'update.whatsNew': 'What\'s new',
+  'update.hint': 'The download opens in your browser. Install it over the current version: your accounts, settings and sign-ins are kept.',
+  'update.skip': 'Skip this version',
+  'update.later': 'Later',
+  'update.download': 'Download',
+  'update.check': 'Check for updates',
+  'update.upToDate': 'You are on the latest version.',
 
   'language.pt-BR': 'Portuguese (Brazil)',
   'language.en-US': 'English (US)',

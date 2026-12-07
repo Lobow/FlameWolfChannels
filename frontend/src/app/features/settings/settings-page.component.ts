@@ -9,6 +9,7 @@ import { LANGUAGES, NATIVE_LANGUAGE_NAMES, TranslationKey } from '../../core/i18
 /** Opens in the system browser (never inside the app). */
 import { SUPPORT_URL } from '../../core/links';
 import { BACKUP_ACCEPT, BackupService } from '../../core/services/backup.service';
+import { UpdateService } from '../../core/services/update.service';
 
 type BooleanSetting = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings];
 
@@ -24,6 +25,9 @@ type BooleanSetting = { [K in keyof Settings]: Settings[K] extends boolean ? K :
           <h1>{{ 'settings.title' | t }}</h1>
           <p>Flame Wolf Channels {{ version() }}</p>
         </div>
+        <button type="button" class="check-update" (click)="updates.check(true)" [disabled]="updates.checking()">
+          <app-icon name="refresh" [size]="16" /> {{ 'update.check' | t }}
+        </button>
       </header>
 
       <section>
@@ -132,6 +136,10 @@ type BooleanSetting = { [K in keyof Settings]: Settings[K] extends boolean ? K :
     .hero img { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
     .hero h1 { margin: 0; font-size: 1.7rem; text-shadow: 0 2px 8px rgb(0 0 0 / .25); }
     .hero p { margin: 4px 0 0; opacity: .9; }
+    .check-update { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 10px;
+      border: 1px solid rgb(255 255 255 / .45); background: rgb(0 0 0 / .18); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    .check-update:hover { background: rgb(0 0 0 / .28); }
+    .check-update:disabled { opacity: .6; cursor: progress; }
     section { margin-bottom: 32px; }
     h2 { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 0 0 14px; }
     h2 app-icon { color: var(--fw-primary); }
@@ -179,6 +187,7 @@ export class SettingsPageComponent {
   private readonly bridge = inject(DESKTOP_BRIDGE);
   protected readonly i18n = inject(I18nService);
   protected readonly backup = inject(BackupService);
+  protected readonly updates = inject(UpdateService);
   protected readonly backupAccept = BACKUP_ACCEPT;
   protected readonly version = signal('');
   /** "Automatic" first, then each language under its own name (readable whatever the current UI language). */

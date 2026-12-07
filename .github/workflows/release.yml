@@ -119,9 +119,28 @@ jobs:
           git init -q --object-format=sha256 .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           basic=$(printf 'x-access-token:%s' "$AUTH" | base64 | tr -d '\n')
-          git -c http.extraheader="AUTHORIZATION: basic $basic" fetch -q --depth 1 origin "$REF"
+          # Enough history and the tags to list the changes since the previous release.
+          git -c http.extraheader="AUTHORIZATION: basic $basic" fetch -q --depth 300 origin "$REF" '+refs/tags/*:refs/tags/*'
           git checkout -q FETCH_HEAD
           git log -1 --oneline
+
+      # "What's new" = commit subjects since the previous tag (release bumps left out),
+      # followed by the fixed download/installation notes. The app's update
+      # pop-up shows this list.
+      - name: Write release notes
+        shell: bash
+        run: |
+          prev=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          range=${prev:+$prev..}HEAD
+          {
+            echo "## What's new"
+            echo
+            git log --no-merges --format='- %s' "$range" | grep -v -E '^- Release ' || echo '- Maintenance release.'
+            echo
+            cat .github/release-notes.md
+          } > release-notes.generated.md
+          echo "Previous tag: ${prev:-none}"
+          cat release-notes.generated.md
 
       - uses: actions/download-artifact@v4
         with:
@@ -133,6 +152,6 @@ jobs:
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           name: Flame Wolf Channels ${{ inputs.tag || github.ref_name }}
-          body_path: .github/release-notes.md
+          body_path: release-notes.generated.md
           files: dist/*
           fail_on_unmatched_files: true

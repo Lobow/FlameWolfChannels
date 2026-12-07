@@ -12,7 +12,19 @@ export const IpcChannel = {
   ShortcutSwitchApp: 'shortcut:switch-app',
   BlockNotifications: 'sessions:block-notifications',
   SaveBackup: 'backup:save',
+  CheckUpdate: 'app:check-update',
 } as const;
+
+/** A newer release published on GitHub. */
+export interface UpdateInfo {
+  version: string;
+  currentVersion: string;
+  /** Release page on github.com (downloads are there). */
+  url: string;
+  /** Release notes (Markdown). */
+  notes: string;
+  publishedAt: string;
+}
 
 /** Result of the native "save backup" dialog. */
 export type SaveBackupResult = 'saved' | 'cancelled';

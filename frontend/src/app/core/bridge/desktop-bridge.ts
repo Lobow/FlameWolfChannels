@@ -10,6 +10,16 @@ export interface RawApiResponse {
   data: unknown;
 }
 
+export interface UpdateInfo {
+  version: string;
+  currentVersion: string;
+  /** Release page on github.com. */
+  url: string;
+  /** Release notes (Markdown). */
+  notes: string;
+  publishedAt: string;
+}
+
 export interface DesktopBridge {
   api: {
     request(method: string, path: string, body?: unknown): Promise<RawApiResponse>;
@@ -28,6 +38,8 @@ export interface DesktopBridge {
     setBadge(count: number): Promise<void>;
     setPreferences(prefs: { language: string; doNotDisturb: boolean; minimizeToTray: boolean; webAppsAppearance: string }): Promise<void>;
     openExternal(url: string): Promise<void>;
+    /** Latest GitHub release when newer than this app, else null (also on network errors). */
+    checkForUpdate(force: boolean): Promise<UpdateInfo | null>;
     onSwitchApp(callback: (index: number) => void): () => void;
   };
 }

@@ -16,6 +16,7 @@ const Channel = {
   ShortcutSwitchApp: 'shortcut:switch-app',
   BlockNotifications: 'sessions:block-notifications',
   SaveBackup: 'backup:save',
+  CheckUpdate: 'app:check-update',
 } as const;
 
 const bridge = {
@@ -36,6 +37,7 @@ const bridge = {
     setPreferences: (prefs: { language: string; doNotDisturb: boolean; minimizeToTray: boolean; webAppsAppearance: string }) =>
       ipcRenderer.invoke(Channel.SetPreferences, prefs),
     openExternal: (url: string) => ipcRenderer.invoke(Channel.OpenExternal, url),
+    checkForUpdate: (force: boolean) => ipcRenderer.invoke(Channel.CheckUpdate, force),
     onSwitchApp: (callback: (index: number) => void) => {
       const listener = (_e: IpcRendererEvent, index: unknown) => {
         if (typeof index === 'number') callback(index);

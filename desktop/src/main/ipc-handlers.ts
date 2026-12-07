@@ -6,6 +6,7 @@ import { ApiProxy } from './api-proxy';
 import { openExternalSafely } from './security';
 import { SessionManager } from './session-manager';
 import { TrayController } from './tray';
+import { checkForUpdate } from './update-checker';
 
 interface IpcDeps {
   api: ApiProxy;
@@ -47,6 +48,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     deps.sessions.setDoNotDisturb(sanitized.doNotDisturb);
     deps.onPreferences(sanitized);
   });
+  handle(IpcChannel.CheckUpdate, (force) => checkForUpdate(force === true));
   handle<AppInfo>(IpcChannel.GetInfo, () => ({ version: app.getVersion(), platform: process.platform }));
 }
 
