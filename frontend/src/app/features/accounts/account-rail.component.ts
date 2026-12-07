@@ -5,6 +5,9 @@ import { WorkspaceStore } from '../../core/state/workspace.store';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { AccountFormDialogComponent } from './account-form-dialog.component';
 import { TranslatePipe } from '../../core/i18n/i18n.service';
+import { DESKTOP_BRIDGE } from '../../core/bridge/desktop-bridge';
+
+export const ISSUES_URL = 'https://github.com/Lobow/FlameWolfChannels/issues';
 
 /** Leftmost column: logo, accounts (identities) and global actions. */
 @Component({
@@ -40,6 +43,9 @@ import { TranslatePipe } from '../../core/i18n/i18n.service';
       </button>
       <button type="button" class="icon-btn" [class.on]="store.view() === 'settings'" [title]="'rail.settings' | t" (click)="store.openSettings()">
         <app-icon name="settings" />
+      </button>
+      <button type="button" class="icon-btn" [title]="'rail.reportIssue' | t" [attr.aria-label]="'rail.reportIssue' | t" (click)="reportIssue()">
+        <app-icon name="bug" />
       </button>
     </div>
 
@@ -77,6 +83,7 @@ import { TranslatePipe } from '../../core/i18n/i18n.service';
 export class AccountRailComponent {
   protected readonly store = inject(WorkspaceStore);
   protected readonly settings = inject(SettingsStore);
+  private readonly bridge = inject(DESKTOP_BRIDGE);
   protected readonly creating = signal(false);
   protected readonly editing = signal<Account | null>(null);
   protected dragId: string | null = null;
@@ -84,6 +91,10 @@ export class AccountRailComponent {
   protected initials(account: Account): string {
     const parts = account.name.trim().split(/\s+/);
     return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
+  }
+
+  protected reportIssue(): void {
+    void this.bridge.app.openExternal(ISSUES_URL);
   }
 
   protected edit(account: Account): void {

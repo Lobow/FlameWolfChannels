@@ -28,6 +28,7 @@ const ptBR = {
   'rail.dnd': 'Não perturbe',
   'rail.dndOn': 'Não perturbe: ativado',
   'rail.settings': 'Configurações',
+  'rail.reportIssue': 'Reportar problema',
 
   // account dialog
   'account.new': 'Nova conta',
@@ -180,6 +181,7 @@ const enUS: Dictionary = {
   'rail.dnd': 'Do not disturb',
   'rail.dndOn': 'Do not disturb: on',
   'rail.settings': 'Settings',
+  'rail.reportIssue': 'Report an issue',
 
   'account.new': 'New account',
   'account.edit': 'Edit account',
