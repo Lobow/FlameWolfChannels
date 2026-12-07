@@ -2,8 +2,8 @@
 
 | OS | File |
 |---|---|
-| Windows (installer) | `flame-wolf-channels-*-win-x64.exe` · `*-win-arm64.exe` |
-| Windows (portable, no install) | `Flame Wolf Channels *.exe` |
+| Windows (installer, x64 + arm64) | `flame-wolf-channels-*-win-setup.exe` |
+| Windows (portable, no install) | `flame-wolf-channels-*-win-portable-x64.exe` · `*-win-portable-arm64.exe` |
 | macOS | `flame-wolf-channels-*-mac-arm64.dmg` (Apple Silicon) · `*-mac-x64.dmg` (Intel) |
 | Linux | `flame-wolf-channels-*-linux-x86_64.AppImage` · `*-linux-arm64.AppImage` |
 
@@ -27,4 +27,4 @@ Estas versões ainda **não são assinadas digitalmente**:
 
 ---
 
-If you like the project / Se o projeto te ajuda: [☕ Buy me a coffee](https://github.com/sponsors/Lobow)
+If you like the project / Se o projeto te ajuda: [☕ Sponsor on GitHub](https://github.com/sponsors/Lobow)
