@@ -1,0 +1,25 @@
+{
+  "name": "flame-wolf-channels-workspace",
+  "private": true,
+  "description": "Flame Wolf Channels — Electron + Angular + Go",
+  "scripts": {
+    "setup": "npm --prefix frontend install && npm --prefix desktop install",
+    "dev": "node scripts/dev.mjs",
+    "icons": "python3 scripts/generate-icons.py",
+    "build:backend": "node scripts/build-backend.mjs",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:desktop": "npm --prefix desktop run build",
+    "build": "npm run build:backend && npm run build:frontend && npm run build:desktop",
+    "start": "npm run build && npm --prefix desktop start",
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "cd backend && go vet ./... && go test ./...",
+    "test:frontend": "npm --prefix frontend test -- --watch=false",
+    "dist:linux": "npm run build:frontend && npm run build:desktop && node scripts/build-backend.mjs --targets linux-x64,linux-arm64 && cd desktop && npx electron-builder --linux",
+    "dist:win": "npm run build:frontend && npm run build:desktop && node scripts/build-backend.mjs --targets win-x64,win-arm64 && cd desktop && npx electron-builder --win",
+    "dist:mac": "npm run build:frontend && npm run build:desktop && node scripts/build-backend.mjs --targets mac-x64,mac-arm64 && cd desktop && npx electron-builder --mac",
+    "dist:all": "npm run build:frontend && npm run build:desktop && node scripts/build-backend.mjs --all && cd desktop && npx electron-builder --linux --win --mac"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

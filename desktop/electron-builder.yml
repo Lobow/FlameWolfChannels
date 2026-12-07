@@ -1,0 +1,57 @@
+# electron-builder configuration — https://www.electron.build
+appId: app.flamewolf.channels
+productName: Flame Wolf Channels
+copyright: Copyright © 2026 Flame Wolf Channels
+directories:
+  output: ../release
+  buildResources: build
+asar: true
+files:
+  - dist/**/*.js
+  - assets/**/*
+  - package.json
+extraResources:
+  # Angular renderer (served through the privileged app:// protocol)
+  - from: ../frontend/dist/frontend/browser
+    to: renderer
+  # Go backend compiled for the target OS/arch by scripts/build-backend.mjs
+  - from: ../backend/bin/${os}-${arch}
+    to: backend
+artifactName: flame-wolf-channels-${version}-${os}-${arch}.${ext}
+
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+    - target: portable
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+
+mac:
+  icon: build/icon.png
+  category: public.app-category.productivity
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSCameraUsageDescription: Necessário para videochamadas nos web apps (ex. Google Meet).
+    NSMicrophoneUsageDescription: Necessário para chamadas de voz nos web apps.
+  target:
+    - target: dir   # Flame Wolf Channels.app
+      arch: [x64, arm64]
+    - target: dmg
+      arch: [x64, arm64]
+
+linux:
+  icon: build/icon.png
+  category: Network
+  syncDesktopName: true
+  synopsis: Web apps com múltiplas contas
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
