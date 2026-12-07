@@ -18,13 +18,16 @@ type document struct {
 }
 
 type accountRecord struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Email     string    `json:"email,omitempty"`
-	Color     string    `json:"color"`
-	Position  int       `json:"position"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID                   string    `json:"id"`
+	Name                 string    `json:"name"`
+	Email                string    `json:"email,omitempty"`
+	Color                string    `json:"color"`
+	Position             int       `json:"position"`
+	Muted                bool      `json:"muted"`
+	NotificationsEnabled bool      `json:"notificationsEnabled"`
+	Enabled              bool      `json:"enabled"`
+	CreatedAt            time.Time `json:"createdAt"`
+	UpdatedAt            time.Time `json:"updatedAt"`
 }
 
 type webAppRecord struct {
@@ -79,6 +82,13 @@ func (d *document) migrate() {
 	}
 	if d.Settings.WebAppsAppearance == "" {
 		d.Settings.WebAppsAppearance = domain.AppearanceLight
+	}
+	if d.SchemaVersion < 2 {
+		// v2 added per-account switches; existing accounts stay active and audible.
+		for i := range d.Accounts {
+			d.Accounts[i].Enabled = true
+			d.Accounts[i].NotificationsEnabled = true
+		}
 	}
 	d.SchemaVersion = schemaVersion
 }

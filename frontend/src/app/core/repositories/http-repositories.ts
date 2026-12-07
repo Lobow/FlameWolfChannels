@@ -1,9 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiClient } from '../api/api-client';
-import { Account, AccountInput, DeleteResult } from '../models/account.model';
+import { Account, AccountInput, AccountPatch, Backup, DeleteResult } from '../models/account.model';
 import { Settings, Theme } from '../models/settings.model';
 import { CatalogApp, WebApp, WebAppInput, WebAppPatch } from '../models/webapp.model';
-import { AccountRepository, CatalogRepository, SettingsRepository, WebAppRepository } from './repositories';
+import { AccountRepository, BackupRepository, CatalogRepository, SettingsRepository, WebAppRepository } from './repositories';
 
 /** Encodes a single path segment defensively (ids are UUIDs). */
 const seg = (value: string) => encodeURIComponent(value);
@@ -19,6 +19,9 @@ export class HttpAccountRepository extends AccountRepository {
   }
   update(id: string, input: AccountInput) {
     return this.api.put<Account>(`/api/accounts/${seg(id)}`, input);
+  }
+  patch(id: string, patch: AccountPatch) {
+    return this.api.patch<Account>(`/api/accounts/${seg(id)}`, patch);
   }
   remove(id: string) {
     return this.api.delete<DeleteResult>(`/api/accounts/${seg(id)}`);
@@ -73,5 +76,16 @@ export class HttpCatalogRepository extends CatalogRepository {
   }
   themes() {
     return this.api.get<Theme[]>('/api/catalog/themes');
+  }
+}
+
+@Injectable()
+export class HttpBackupRepository extends BackupRepository {
+  private readonly api = inject(ApiClient);
+  export() {
+    return this.api.get<Backup>('/api/backup');
+  }
+  import(backup: unknown) {
+    return this.api.post<DeleteResult>('/api/backup', backup);
   }
 }

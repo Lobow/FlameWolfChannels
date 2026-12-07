@@ -214,3 +214,25 @@ func positions(ids []string) map[string]int {
 	}
 	return m
 }
+
+// WorkspaceRepository implements usecase.WorkspaceRepository.
+type WorkspaceRepository struct{ store *Store }
+
+// NewWorkspaceRepository creates the repository.
+func NewWorkspaceRepository(s *Store) *WorkspaceRepository { return &WorkspaceRepository{store: s} }
+
+// ReplaceAll swaps accounts, web apps and settings in a single atomic write.
+func (r *WorkspaceRepository) ReplaceAll(accounts []domain.Account, webApps []domain.WebApp, settings domain.Settings) error {
+	return r.store.write(func(d *document) error {
+		d.Accounts = make([]accountRecord, 0, len(accounts))
+		for _, a := range accounts {
+			d.Accounts = append(d.Accounts, accountToRecord(a))
+		}
+		d.WebApps = make([]webAppRecord, 0, len(webApps))
+		for _, w := range webApps {
+			d.WebApps = append(d.WebApps, webAppToRecord(w))
+		}
+		d.Settings = settingsToRecord(settings)
+		return nil
+	})
+}

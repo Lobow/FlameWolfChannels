@@ -7,6 +7,9 @@ const MAX_BODY_BYTES = 64 * 1024;
 /** Account pictures travel as base64 PNG data URLs (see backend maxAvatarBodyBytes). */
 const MAX_AVATAR_BODY_BYTES = 1024 * 1024;
 const AVATAR_PATH = /^\/api\/accounts\/[a-f0-9-]{8,64}\/avatar$/;
+/** An imported backup carries every account picture (see backend maxImportBodyBytes). */
+const MAX_IMPORT_BODY_BYTES = 32 * 1024 * 1024;
+const BACKUP_PATH = '/api/backup';
 const TIMEOUT_MS = 10_000;
 
 /**
@@ -19,7 +22,7 @@ export class ApiProxy {
   async forward(input: unknown): Promise<ApiResponse> {
     const req = this.validate(input);
     const body = req.body === undefined ? undefined : JSON.stringify(req.body);
-    const limit = req.method === 'PUT' && AVATAR_PATH.test(req.path) ? MAX_AVATAR_BODY_BYTES : MAX_BODY_BYTES;
+    const limit = this.bodyLimit(req);
     if (body && Buffer.byteLength(body) > limit) {
       throw new Error('Request body too large');
     }
@@ -35,6 +38,12 @@ export class ApiProxy {
     });
     const text = await res.text();
     return { ok: res.ok, status: res.status, data: text ? (JSON.parse(text) as unknown) : null };
+  }
+
+  private bodyLimit(req: ApiRequest): number {
+    if (req.method === 'PUT' && AVATAR_PATH.test(req.path)) return MAX_AVATAR_BODY_BYTES;
+    if (req.method === 'POST' && req.path === BACKUP_PATH) return MAX_IMPORT_BODY_BYTES;
+    return MAX_BODY_BYTES;
   }
 
   private validate(input: unknown): ApiRequest {

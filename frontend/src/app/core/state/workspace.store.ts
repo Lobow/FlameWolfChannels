@@ -1,12 +1,15 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { DESKTOP_BRIDGE } from '../bridge/desktop-bridge';
-import { Account, AccountInput } from '../models/account.model';
+import { Account, AccountInput, AccountPatch } from '../models/account.model';
 import { CatalogApp, WebApp, WebAppInput, WebAppPatch } from '../models/webapp.model';
 import { AccountRepository, CatalogRepository, WebAppRepository } from '../repositories/repositories';
 import { ToastService } from '../services/toast.service';
 import { I18nService } from '../i18n/i18n.service';
 
 export type MainView = 'apps' | 'settings';
+
+/** Most web apps shown side by side in a split screen. */
+export const MAX_SPLIT_PANES = 4;
 
 /**
  * Single source of truth for accounts, web apps and navigation.
@@ -33,10 +36,15 @@ export class WorkspaceStore {
   readonly mountedAppIds = signal<ReadonlySet<string>>(new Set());
   readonly unread = signal<Readonly<Record<string, number>>>({});
   readonly favicons = signal<Readonly<Record<string, string>>>({});
+  /** Web app being dragged from the sidebar (drives the split-screen drop zone). */
+  readonly draggingAppId = signal<string | null>(null);
+  /** Split-screen panes per account (app ids, left to right). Kept for the session only. */
+  private readonly splitByAccount = signal<Readonly<Record<string, readonly string[]>>>({});
   /** Last app opened per account, restored when switching accounts. */
   private readonly lastAppByAccount = new Map<string, string>();
 
   // ---- derived ----
+  private readonly accountById = computed(() => new Map(this.accounts().map((a) => [a.id, a])));
   readonly activeAccount = computed(() => this.accounts().find((a) => a.id === this.activeAccountId()) ?? null);
   readonly activeApps = computed(() =>
     this.webApps()
@@ -44,12 +52,29 @@ export class WorkspaceStore {
       .sort((a, b) => a.position - b.position),
   );
   readonly activeApp = computed(() => this.webApps().find((w) => w.id === this.activeAppId()) ?? null);
-  readonly mountedApps = computed(() => this.webApps().filter((w) => w.enabled && this.mountedAppIds().has(w.id)));
+  /** Apps with a live <webview>: opened once, enabled, and in an enabled account. */
+  readonly mountedApps = computed(() => {
+    const accounts = this.accountById();
+    return this.webApps().filter((w) => w.enabled && accounts.get(w.accountId)?.enabled !== false && this.mountedAppIds().has(w.id));
+  });
+  /**
+   * Apps on screen, left to right: the split-screen panes of the active
+   * account, or just the active app.
+   */
+  readonly panes = computed<readonly string[]>(() => {
+    const account = this.activeAccount();
+    if (!account?.enabled) return [];
+    const usable = new Set(this.activeApps().filter((a) => a.enabled).map((a) => a.id));
+    const split = (this.splitByAccount()[account.id] ?? []).filter((id) => usable.has(id));
+    if (split.length > 1) return split;
+    const active = this.activeAppId();
+    return active && usable.has(active) ? [active] : [];
+  });
   readonly unreadByAccount = computed(() => {
     const totals: Record<string, number> = {};
     const unread = this.unread();
     for (const app of this.webApps()) {
-      if (!app.notificationsEnabled) continue;
+      if (!this.notificationsAllowed(app)) continue;
       totals[app.accountId] = (totals[app.accountId] ?? 0) + (unread[app.id] ?? 0);
     }
     return totals;
@@ -58,6 +83,29 @@ export class WorkspaceStore {
 
   constructor() {
     effect(() => void this.bridge.app.setBadge(this.totalUnread()));
+    // The main process refuses notifications for these sessions (including
+    // service-worker ones) the moment a switch changes.
+    effect(() => {
+      const blocked = new Set<string>();
+      for (const account of this.accounts()) {
+        if (!account.enabled || !account.notificationsEnabled) blocked.add(account.partition);
+      }
+      for (const app of this.webApps()) {
+        if (app.isolated && !this.notificationsAllowed(app)) blocked.add(app.partition);
+      }
+      void this.bridge.sessions.blockNotifications([...blocked]);
+    });
+  }
+
+  // ---- effective switches (app switch combined with its account's) ----
+  isMuted(app: WebApp): boolean {
+    return app.muted || this.accountById().get(app.accountId)?.muted === true;
+  }
+
+  /** Whether the app may notify and count unread (Do Not Disturb is applied separately). */
+  notificationsAllowed(app: WebApp): boolean {
+    const account = this.accountById().get(app.accountId);
+    return app.notificationsEnabled && account?.notificationsEnabled !== false && account?.enabled !== false;
   }
 
   // ---- loading ----
@@ -90,6 +138,13 @@ export class WorkspaceStore {
   selectApp(id: string): void {
     const app = this.webApps().find((w) => w.id === id);
     if (!app || !app.enabled) return;
+    // In a split screen, picking an app that is not on screen swaps it into the focused pane.
+    const panes = this.panes();
+    if (panes.length > 1 && !panes.includes(id) && app.accountId === this.activeAccountId()) {
+      const next = [...panes];
+      next[Math.max(0, panes.indexOf(this.activeAppId() ?? ''))] = id;
+      this.setSplit(app.accountId, next);
+    }
     this.view.set('apps');
     this.activeAppId.set(id);
     this.lastAppByAccount.set(app.accountId, id);
@@ -99,6 +154,36 @@ export class WorkspaceStore {
   selectAppByIndex(index: number): void {
     const app = this.activeApps().filter((a) => a.enabled)[index - 1];
     if (app) this.selectApp(app.id);
+  }
+
+  // ---- split screen ----
+  /** Adds an app of the active account next to the ones on screen. */
+  addToSplit(id: string): void {
+    const app = this.webApps().find((w) => w.id === id);
+    if (!app || !app.enabled || app.accountId !== this.activeAccountId()) return;
+    const panes = this.panes();
+    if (!panes.includes(id)) {
+      if (panes.length >= MAX_SPLIT_PANES) {
+        this.toast.show(this.i18n.t('split.full', { max: MAX_SPLIT_PANES }));
+        return;
+      }
+      this.setSplit(app.accountId, [...panes, id]);
+    }
+    this.selectApp(id);
+  }
+
+  /** Closes one pane of the split screen; the last pane left fills the screen. */
+  removeFromSplit(id: string): void {
+    const accountId = this.activeAccountId();
+    const panes = this.panes();
+    if (!accountId || panes.length < 2 || !panes.includes(id)) return;
+    const next = panes.filter((p) => p !== id);
+    this.setSplit(accountId, next);
+    if (this.activeAppId() === id) this.selectApp(next[0]);
+  }
+
+  private setSplit(accountId: string, ids: readonly string[]): void {
+    this.splitByAccount.update((all) => ({ ...all, [accountId]: ids.length > 1 ? ids : [] }));
   }
 
   openSettings(): void {
@@ -156,6 +241,33 @@ export class WorkspaceStore {
       this.toast.error(err);
       return false;
     }
+  }
+
+  /** Changes the account switches (sound, notifications, enabled). */
+  async patchAccount(id: string, patch: AccountPatch): Promise<boolean> {
+    try {
+      const updated = await this.accountsRepo.patch(id, patch);
+      this.accounts.update((list) => list.map((a) => (a.id === id ? updated : a)));
+      return true;
+    } catch (err) {
+      this.toast.error(err);
+      return false;
+    }
+  }
+
+  /** Forgets everything (before an import reloads the configuration). Live web views are destroyed. */
+  reset(): void {
+    this.view.set('apps');
+    this.activeAccountId.set(null);
+    this.activeAppId.set(null);
+    this.mountedAppIds.set(new Set());
+    this.unread.set({});
+    this.favicons.set({});
+    this.splitByAccount.set({});
+    this.draggingAppId.set(null);
+    this.lastAppByAccount.clear();
+    this.webApps.set([]);
+    this.accounts.set([]);
   }
 
   async removeAccount(id: string): Promise<void> {

@@ -35,6 +35,12 @@ type SettingsRepository interface {
 	Save(settings domain.Settings) error
 }
 
+// WorkspaceRepository replaces the whole configuration in one atomic write
+// (used by imports: either everything is replaced or nothing is).
+type WorkspaceRepository interface {
+	ReplaceAll(accounts []domain.Account, webApps []domain.WebApp, settings domain.Settings) error
+}
+
 // CatalogProvider exposes the built-in web app templates.
 type CatalogProvider interface {
 	Apps() []domain.CatalogApp

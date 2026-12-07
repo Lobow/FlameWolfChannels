@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Account } from '../../core/models/account.model';
+import { Account, AccountPatch } from '../../core/models/account.model';
+import { ACCOUNT_SWITCHES, AccountSwitch, isSwitchOn, switchPatch } from './account-switches';
 import { WorkspaceStore } from '../../core/state/workspace.store';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ModalComponent } from '../../shared/ui/modal.component';
@@ -58,6 +59,17 @@ export const ACCOUNT_COLORS = ['#ff6a1a', '#e53935', '#ffb300', '#43a047', '#00a
             }
           </div>
         </div>
+        <div class="field">
+          <span>{{ 'account.options' | t }}</span>
+          <div class="switches">
+            @for (s of switchList; track s.key) {
+              <label class="switch">
+                <span><strong>{{ s.label | t }}</strong><small>{{ s.help | t }}</small></span>
+                <input type="checkbox" role="switch" [checked]="isOn(s.key)" (change)="toggle(s.key)" />
+              </label>
+            }
+          </div>
+        </div>
       </form>
       <ng-container modal-actions>
         @if (account()) {
@@ -80,6 +92,10 @@ export const ACCOUNT_COLORS = ['#ff6a1a', '#e53935', '#ffb300', '#43a047', '#00a
       color: #fff; font-weight: 700; font-size: 1.3rem; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
     .preview img { width: 100%; height: 100%; object-fit: cover; }
     .photo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .switches { display: flex; flex-direction: column; gap: 6px; }
+    .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px;
+      background: var(--fw-surface-alt); cursor: pointer; }
+    .switch small { display: block; color: var(--fw-text-muted); font-size: .8rem; margin-top: 2px; line-height: 1.35; }
   `,
 })
 export class AccountFormDialogComponent implements OnInit {
@@ -95,6 +111,9 @@ export class AccountFormDialogComponent implements OnInit {
   protected readonly avatar = signal('');
   private avatarChanged = false;
   protected readonly colors = ACCOUNT_COLORS;
+  protected readonly switchList = ACCOUNT_SWITCHES;
+  /** Switch values being edited; saved together with the form. */
+  protected readonly switches = signal<Required<AccountPatch>>({ muted: false, notificationsEnabled: true, enabled: true });
   protected readonly busy = signal(false);
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(64)]],
@@ -113,6 +132,7 @@ export class AccountFormDialogComponent implements OnInit {
     if (a) {
       this.form.setValue({ name: a.name, email: a.email, color: a.color });
       this.avatar.set(a.avatar ?? '');
+      this.switches.set({ muted: a.muted, notificationsEnabled: a.notificationsEnabled, enabled: a.enabled });
     }
     else this.form.controls.color.setValue(ACCOUNT_COLORS[this.store.accounts().length % ACCOUNT_COLORS.length]);
   }
@@ -127,6 +147,25 @@ export class AccountFormDialogComponent implements OnInit {
     } catch (err) {
       this.toast.error(err, err instanceof AvatarImageError ? this.i18n.t(err.key) : undefined);
     }
+  }
+
+  protected isOn(key: AccountSwitch): boolean {
+    return isSwitchOn(this.switches(), key);
+  }
+
+  protected toggle(key: AccountSwitch): void {
+    this.switches.update((s) => ({ ...s, ...switchPatch(key, !isSwitchOn(s, key)) }));
+  }
+
+  /** Only the switches that differ from the saved account (or from a new account's defaults). */
+  private changedSwitches(): AccountPatch | null {
+    const before = this.account() ?? { muted: false, notificationsEnabled: true, enabled: true };
+    const now = this.switches();
+    const patch: AccountPatch = {};
+    for (const key of Object.keys(now) as AccountSwitch[]) {
+      if (now[key] !== before[key]) patch[key] = now[key];
+    }
+    return Object.keys(patch).length ? patch : null;
   }
 
   protected clearAvatar(): void {
@@ -145,8 +184,12 @@ export class AccountFormDialogComponent implements OnInit {
     } else {
       id = (await this.store.createAccount(value))?.id;
     }
-    // The picture is saved after the account exists (a new account needs its id).
-    const ok = !!id && (!this.avatarChanged || (await this.store.setAccountAvatar(id, this.avatar() || null)));
+    // The picture and switches are saved after the account exists (a new account needs its id).
+    const switches = this.changedSwitches();
+    const ok =
+      !!id &&
+      (!this.avatarChanged || (await this.store.setAccountAvatar(id, this.avatar() || null))) &&
+      (!switches || (await this.store.patchAccount(id, switches)));
     this.busy.set(false);
     // A new account is kept even if only its picture failed (the error was shown).
     if (ok || (id && !a)) this.closed.emit();

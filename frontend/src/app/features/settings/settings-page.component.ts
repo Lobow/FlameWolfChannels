@@ -8,6 +8,7 @@ import { LANGUAGES, NATIVE_LANGUAGE_NAMES, TranslationKey } from '../../core/i18
 
 /** Opens in the system browser (never inside the app). */
 import { SUPPORT_URL } from '../../core/links';
+import { BACKUP_ACCEPT, BackupService } from '../../core/services/backup.service';
 
 type BooleanSetting = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings];
 
@@ -91,6 +92,18 @@ type BooleanSetting = { [K in keyof Settings]: Settings[K] extends boolean ? K :
       </section>
 
       <section>
+        <h2><app-icon name="download" /> {{ 'backup.title' | t }}</h2>
+        <div class="backup">
+          <p>{{ 'backup.text' | t }}</p>
+          <div class="backup-actions">
+            <button type="button" class="btn" (click)="backup.exportToFile()"><app-icon name="download" /> {{ 'backup.export' | t }}</button>
+            <input #picker type="file" hidden [accept]="backupAccept" (change)="importFrom(picker)" />
+            <button type="button" class="btn ghost" (click)="picker.click()"><app-icon name="upload" /> {{ 'backup.import' | t }}</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
         <h2><app-icon name="lock" /> {{ 'settings.privacy' | t }}</h2>
         <ul class="facts">
           <li>{{ 'settings.privacy1' | t }}</li>
@@ -146,6 +159,10 @@ type BooleanSetting = { [K in keyof Settings]: Settings[K] extends boolean ? K :
       background: var(--fw-surface); color: var(--fw-text); border: 2px solid var(--fw-border); }
     .segmented button.selected { border-color: var(--fw-primary); }
     .segmented small { display: block; color: var(--fw-text-muted); margin-top: 3px; }
+    .backup { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 12px; background: var(--fw-surface);
+      border: 1px solid var(--fw-border); }
+    .backup p { flex: 1; margin: 0; color: var(--fw-text-muted); line-height: 1.5; }
+    .backup-actions { display: flex; gap: 8px; flex: none; }
     .support { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 12px; background: var(--fw-surface);
       border: 1px solid var(--fw-border); }
     .support p { flex: 1; margin: 0; color: var(--fw-text-muted); line-height: 1.5; }
@@ -161,6 +178,8 @@ export class SettingsPageComponent {
   protected readonly store = inject(SettingsStore);
   private readonly bridge = inject(DESKTOP_BRIDGE);
   protected readonly i18n = inject(I18nService);
+  protected readonly backup = inject(BackupService);
+  protected readonly backupAccept = BACKUP_ACCEPT;
   protected readonly version = signal('');
   /** "Automatic" first, then each language under its own name (readable whatever the current UI language). */
   protected readonly languages = computed(() => {
@@ -191,6 +210,12 @@ export class SettingsPageComponent {
 
   constructor() {
     void this.bridge.app.info().then((info) => this.version.set(`v${info.version}`));
+  }
+
+  protected importFrom(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = ''; // picking the same file again must fire (change) again
+    if (file) void this.backup.importFile(file);
   }
 
   protected openSupport(): void {

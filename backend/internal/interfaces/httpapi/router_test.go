@@ -37,6 +37,8 @@ func newRouter(t *testing.T) http.Handler {
 		WebApps:  usecase.NewWebAppService(acc, app, cat, idgen.UUID{}, clock.System{}),
 		Settings: usecase.NewSettingsService(jsonstore.NewSettingsRepository(store), cat),
 		Catalog:  usecase.NewCatalogService(cat, cat),
+		Backup: usecase.NewBackupService(acc, app, jsonstore.NewSettingsRepository(store), jsonstore.NewWorkspaceRepository(store),
+			avatars, cat, cat, clock.System{}),
 	}, token, log)
 }
 

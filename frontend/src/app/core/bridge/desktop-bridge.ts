@@ -16,6 +16,12 @@ export interface DesktopBridge {
   };
   sessions: {
     purge(partitions: string[]): Promise<void>;
+    /** Partitions that may not show notifications (checked by the main process on every notification). */
+    blockNotifications(partitions: string[]): Promise<void>;
+  };
+  backup: {
+    /** Opens the native save dialog and writes the file. */
+    save(fileName: string, content: string): Promise<'saved' | 'cancelled'>;
   };
   app: {
     info(): Promise<{ version: string; platform: string }>;

@@ -22,6 +22,8 @@ const STANDARD_UA_TOKENS = /^(Mozilla|AppleWebKit|Chrome|Safari|Gecko|Version|Mo
 export class SessionManager {
   private readonly configured = new Set<string>();
   private doNotDisturb = false;
+  /** Partitions whose account (or isolated app) has notifications turned off. */
+  private blockedNotifications: ReadonlySet<string> = new Set();
   readonly userAgent = SessionManager.buildUserAgent();
 
   static isValidPartition(partition: unknown): partition is string {
@@ -32,6 +34,12 @@ export class SessionManager {
     this.doNotDisturb = value;
   }
 
+  /** Replaces the set of partitions that may not show notifications. */
+  setBlockedNotifications(partitions: unknown): void {
+    const list = Array.isArray(partitions) ? partitions : [];
+    this.blockedNotifications = new Set(list.filter((p): p is string => SessionManager.isValidPartition(p)));
+  }
+
   /** Idempotently configures a partition. Throws for partitions the app does not own. */
   configure(partition: string): Session {
     if (!SessionManager.isValidPartition(partition)) throw new Error(`Refusing partition ${partition}`);
@@ -39,8 +47,8 @@ export class SessionManager {
     if (this.configured.has(partition)) return ses;
 
     ses.setUserAgent(this.userAgent);
-    ses.setPermissionRequestHandler((_wc, permission, callback) => callback(this.isPermissionAllowed(permission)));
-    ses.setPermissionCheckHandler((_wc, permission) => this.isPermissionAllowed(permission));
+    ses.setPermissionRequestHandler((_wc, permission, callback) => callback(this.isPermissionAllowed(partition, permission)));
+    ses.setPermissionCheckHandler((_wc, permission) => this.isPermissionAllowed(partition, permission));
     ses.setDevicePermissionHandler(() => false); // no raw USB/HID/serial access
     this.configured.add(partition);
     return ses;
@@ -59,8 +67,10 @@ export class SessionManager {
     }
   }
 
-  private isPermissionAllowed(permission: string): boolean {
-    if (permission === 'notifications' && this.doNotDisturb) return false;
+  private isPermissionAllowed(partition: string, permission: string): boolean {
+    // Checked on every notification, so Do Not Disturb and the per-account
+    // switch apply at once, including service-worker notifications.
+    if (permission === 'notifications' && (this.doNotDisturb || this.blockedNotifications.has(partition))) return false;
     return ALLOWED_PERMISSIONS.has(permission);
   }
 

@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { WorkspaceStore } from '../../core/state/workspace.store';
 import { WebAppViewComponent } from './webapp-view.component';
 
 /**
  * Keeps every opened web app alive (so chats keep receiving messages) and
- * only reveals the active one.
+ * reveals the ones on screen: the active app, or the split-screen panes side
+ * by side. Panes are laid out by position only: a <webview> moved to another
+ * place in the DOM reloads its page.
  */
 @Component({
   selector: 'app-webview-stack',
@@ -12,7 +14,12 @@ import { WebAppViewComponent } from './webapp-view.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (app of store.mountedApps(); track app.id) {
-      <app-webapp-view [app]="app" [class.visible]="app.id === store.activeAppId()" />
+      @let pane = store.panes().indexOf(app.id);
+      <app-webapp-view [app]="app" [inSplit]="split() && pane >= 0"
+                       [class.visible]="pane >= 0" [class.divided]="pane > 0"
+                       [class.focused]="split() && app.id === store.activeAppId()"
+                       [style.left.%]="pane > 0 ? (pane * 100) / count() : 0"
+                       [style.width.%]="pane >= 0 ? 100 / count() : 100" />
     }
   `,
   styles: `
@@ -23,4 +30,6 @@ import { WebAppViewComponent } from './webapp-view.component';
 })
 export class WebviewStackComponent {
   protected readonly store = inject(WorkspaceStore);
+  protected readonly count = computed(() => Math.max(1, this.store.panes().length));
+  protected readonly split = computed(() => this.store.panes().length > 1);
 }

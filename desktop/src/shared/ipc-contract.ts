@@ -10,7 +10,12 @@ export const IpcChannel = {
   GetInfo: 'app:info',
   OpenExternal: 'app:open-external',
   ShortcutSwitchApp: 'shortcut:switch-app',
+  BlockNotifications: 'sessions:block-notifications',
+  SaveBackup: 'backup:save',
 } as const;
+
+/** Result of the native "save backup" dialog. */
+export type SaveBackupResult = 'saved' | 'cancelled';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 

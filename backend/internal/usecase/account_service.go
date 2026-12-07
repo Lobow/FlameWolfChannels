@@ -13,6 +13,13 @@ type AccountInput struct {
 	Color string
 }
 
+// AccountPatch carries the account switches; nil fields are left unchanged.
+type AccountPatch struct {
+	Muted                *bool
+	NotificationsEnabled *bool
+	Enabled              *bool
+}
+
 // DeleteResult lists the session partitions the desktop shell must wipe so no
 // cookie or token of a removed identity stays on disk.
 type DeleteResult struct {
@@ -54,13 +61,16 @@ func (s *AccountService) Create(in AccountInput) (domain.Account, error) {
 	}
 	now := s.clock.Now()
 	account := domain.Account{
-		ID:        s.ids.NewID(),
-		Name:      in.Name,
-		Email:     in.Email,
-		Color:     in.Color,
-		Position:  len(existing),
-		CreatedAt: now,
-		UpdatedAt: now,
+		ID:       s.ids.NewID(),
+		Name:     in.Name,
+		Email:    in.Email,
+		Color:    in.Color,
+		Position: len(existing),
+		// New accounts start active, audible and allowed to notify.
+		NotificationsEnabled: true,
+		Enabled:              true,
+		CreatedAt:            now,
+		UpdatedAt:            now,
 	}
 	account.Normalize()
 	if err := account.Validate(); err != nil {
@@ -98,6 +108,24 @@ func (s *AccountService) Update(id string, in AccountInput) (domain.Account, err
 		return domain.Account{}, err
 	}
 	return account, nil
+}
+
+// Patch changes the account switches (sound, notifications, enabled).
+func (s *AccountService) Patch(id string, p AccountPatch) (domain.Account, error) {
+	account, err := s.Get(id)
+	if err != nil {
+		return domain.Account{}, err
+	}
+	if p.Muted != nil {
+		account.Muted = *p.Muted
+	}
+	if p.NotificationsEnabled != nil {
+		account.NotificationsEnabled = *p.NotificationsEnabled
+	}
+	if p.Enabled != nil {
+		account.Enabled = *p.Enabled
+	}
+	return s.touch(account)
 }
 
 // Delete removes an account and all its web apps (cascade).

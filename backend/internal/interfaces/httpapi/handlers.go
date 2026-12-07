@@ -3,6 +3,7 @@ package httpapi
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
 	"flamewolf/channels/backend/internal/domain"
 	"flamewolf/channels/backend/internal/usecase"
@@ -49,6 +50,20 @@ func (h *AccountHandler) setAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	account, err := h.svc.SetAvatar(r.PathValue("id"), data)
+	if err != nil {
+		writeDomainError(w, h.log, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, h.toResponse(account))
+}
+
+func (h *AccountHandler) patch(w http.ResponseWriter, r *http.Request) {
+	var req patchAccountRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeDomainError(w, h.log, err)
+		return
+	}
+	account, err := h.svc.Patch(r.PathValue("id"), req.toPatch())
 	if err != nil {
 		writeDomainError(w, h.log, err)
 		return
@@ -238,6 +253,48 @@ func (h *SettingsHandler) themes(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, mapSlice(h.catalog.Themes(), func(t domain.Theme) themeResponse {
 		return themeResponse(t)
 	}))
+}
+
+// BackupHandler exports and imports the whole configuration.
+type BackupHandler struct {
+	svc *usecase.BackupService
+	now func() time.Time
+	log *slog.Logger
+}
+
+func (h *BackupHandler) export(w http.ResponseWriter, _ *http.Request) {
+	b, err := h.svc.Export()
+	if err != nil {
+		writeDomainError(w, h.log, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toBackupDTO(b, h.now()))
+}
+
+func (h *BackupHandler) importBackup(w http.ResponseWriter, r *http.Request) {
+	var req backupDTO
+	if err := decodeJSON(r, &req); err != nil {
+		writeDomainError(w, h.log, err)
+		return
+	}
+	b, err := req.toBackup()
+	if err != nil {
+		writeDomainError(w, h.log, err)
+		return
+	}
+	res, err := h.svc.Import(b)
+	if err != nil {
+		writeDomainError(w, h.log, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, deleteResponse{PurgedPartitions: nonNil(res.PurgedPartitions)})
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
 }
 
 func health(w http.ResponseWriter, _ *http.Request) {

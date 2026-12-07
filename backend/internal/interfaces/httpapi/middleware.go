@@ -117,9 +117,9 @@ func rejectBrowserOrigins(next http.Handler) http.Handler {
 	})
 }
 
-// limitBody caps request bodies (avatar uploads get a larger cap) and
+// limitBody caps request bodies (the cap depends on the route) and
 // enforces JSON for requests with a body.
-func limitBody(maxBytes, maxAvatarBytes int64) Middleware {
+func limitBody(limitFor func(*http.Request) int64) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Body != nil && r.ContentLength != 0 && r.Method != http.MethodGet {
@@ -129,11 +129,7 @@ func limitBody(maxBytes, maxAvatarBytes int64) Middleware {
 					return
 				}
 			}
-			limit := maxBytes
-			if r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/avatar") {
-				limit = maxAvatarBytes
-			}
-			r.Body = http.MaxBytesReader(w, r.Body, limit)
+			r.Body = http.MaxBytesReader(w, r.Body, limitFor(r))
 			next.ServeHTTP(w, r)
 		})
 	}

@@ -14,6 +14,8 @@ const Channel = {
   GetInfo: 'app:info',
   OpenExternal: 'app:open-external',
   ShortcutSwitchApp: 'shortcut:switch-app',
+  BlockNotifications: 'sessions:block-notifications',
+  SaveBackup: 'backup:save',
 } as const;
 
 const bridge = {
@@ -23,6 +25,10 @@ const bridge = {
   },
   sessions: {
     purge: (partitions: string[]) => ipcRenderer.invoke(Channel.PurgeSessions, partitions),
+    blockNotifications: (partitions: string[]) => ipcRenderer.invoke(Channel.BlockNotifications, partitions),
+  },
+  backup: {
+    save: (fileName: string, content: string) => ipcRenderer.invoke(Channel.SaveBackup, fileName, content),
   },
   app: {
     info: () => ipcRenderer.invoke(Channel.GetInfo),

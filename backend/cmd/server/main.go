@@ -66,6 +66,8 @@ func run() error {
 		WebApps:  usecase.NewWebAppService(accountRepo, webAppRepo, static, ids, clk),
 		Settings: usecase.NewSettingsService(settingsRepo, static),
 		Catalog:  usecase.NewCatalogService(static, static),
+		Backup: usecase.NewBackupService(accountRepo, webAppRepo, settingsRepo, jsonstore.NewWorkspaceRepository(store),
+			avatars, static, static, clk),
 	}
 
 	listener, err := net.Listen("tcp", net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)))

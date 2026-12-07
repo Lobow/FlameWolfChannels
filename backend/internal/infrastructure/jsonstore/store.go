@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	schemaVersion = 1
+	schemaVersion = 2
 	fileName      = "database.json"
 	dirPerm       = 0o700
 	filePerm      = 0o600

@@ -10,13 +10,34 @@ import { TranslatePipe } from '../../core/i18n/i18n.service';
 import { parseUnreadFromTitle } from './unread-parser';
 import { FailLoadEvent, FaviconEvent, PageTitleEvent, WebviewElement } from './webview.types';
 
-/** Replaces the page Notification API with a silent stub (per-app opt-out / DND). */
-const SILENCE_NOTIFICATIONS = `(() => {
-  const Stub = function () { return { close() {}, addEventListener() {}, removeEventListener() {} }; };
-  Object.defineProperty(Stub, 'permission', { get: () => 'denied' });
-  Stub.requestPermission = () => Promise.resolve('denied');
-  window.Notification = Stub;
+/**
+ * Wraps the page Notification API behind a switch the app flips at any time
+ * (Do Not Disturb, account or app notifications off), so a change applies to
+ * pages already open without reloading them. The main process also refuses
+ * the permission for blocked sessions (service-worker notifications).
+ */
+const NOTIFICATION_GATE = `(() => {
+  if (window.__fwcNotificationGate) return;
+  const gate = { blocked: false };
+  Object.defineProperty(window, '__fwcNotificationGate', { value: gate });
+  const Original = window.Notification;
+  if (!Original) return;
+  const silent = () => ({ close() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; } });
+  function Gated(title, options) {
+    return gate.blocked ? silent() : new Original(title, options);
+  }
+  Gated.prototype = Original.prototype;
+  Object.defineProperty(Gated, 'permission', { get: () => (gate.blocked ? 'denied' : Original.permission) });
+  Object.defineProperty(Gated, 'maxActions', { get: () => Original.maxActions });
+  Gated.requestPermission = (callback) => {
+    const result = gate.blocked ? Promise.resolve('denied') : Original.requestPermission();
+    return result.then((value) => { if (typeof callback === 'function') callback(value); return value; });
+  };
+  window.Notification = Gated;
 })();`;
+
+const setNotificationsBlocked = (blocked: boolean) =>
+  `window.__fwcNotificationGate && (window.__fwcNotificationGate.blocked = ${blocked ? 'true' : 'false'});`;
 
 /**
  * Hosts one web app inside an Electron <webview>, running in the session
@@ -39,6 +60,10 @@ const SILENCE_NOTIFICATIONS = `(() => {
         <span>{{ pageTitle() || app().name }}</span>
       </div>
       <button class="icon-btn" type="button" [title]="'view.openExternal' | t" (click)="openExternal()"><app-icon name="external" /></button>
+      @if (inSplit()) {
+        <button class="icon-btn" type="button" [title]="'split.close' | t" [attr.aria-label]="'split.close' | t"
+                (click)="store.removeFromSplit(app().id)"><app-icon name="x" /></button>
+      }
     </div>
     @if (loading()) { <div class="progress"></div> }
     <div #host class="host"></div>
@@ -51,8 +76,11 @@ const SILENCE_NOTIFICATIONS = `(() => {
       </div>
     }
   `,
+  host: { '(mousedown)': 'focusPane()' },
   styles: `
     :host { position: absolute; inset: 0; display: flex; flex-direction: column; }
+    :host(.divided) { border-left: 2px solid var(--fw-border); }
+    :host(.focused) .toolbar { box-shadow: inset 0 -2px 0 var(--fw-primary); }
     .toolbar { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px; border-bottom: 1px solid var(--fw-border);
       background: var(--fw-surface); }
     .address { flex: 1; display: flex; align-items: center; gap: 6px; margin: 0 8px; padding: 6px 12px; border-radius: 8px;
@@ -73,8 +101,10 @@ const SILENCE_NOTIFICATIONS = `(() => {
 })
 export class WebAppViewComponent {
   readonly app = input.required<WebApp>();
+  /** Shown next to other apps (split screen): adds a close button. */
+  readonly inSplit = input(false);
 
-  private readonly store = inject(WorkspaceStore);
+  protected readonly store = inject(WorkspaceStore);
   private readonly settings = inject(SettingsStore);
   private readonly bridge = inject(DESKTOP_BRIDGE);
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
@@ -92,11 +122,24 @@ export class WebAppViewComponent {
     afterNextRender(() => this.createWebview());
     inject(DestroyRef).onDestroy(() => this.webview?.remove());
 
-    // React to mute / notification preference changes without reloading.
+    // React to mute / notification changes (app, account or Do Not Disturb) without reloading.
     effect(() => {
-      const muted = this.app().muted;
+      const muted = this.store.isMuted(this.app());
       if (this.ready) this.webview?.setAudioMuted(muted);
     });
+    effect(() => {
+      const blocked = this.notificationsBlocked();
+      if (this.ready) void this.webview?.executeJavaScript(setNotificationsBlocked(blocked)).catch(() => undefined);
+    });
+  }
+
+  private notificationsBlocked(): boolean {
+    return (this.settings.settings()?.doNotDisturb ?? false) || !this.store.notificationsAllowed(this.app());
+  }
+
+  /** In a split screen, clicking a pane makes it the active app. */
+  protected focusPane(): void {
+    if (this.inSplit() && this.store.activeAppId() !== this.app().id) this.store.selectApp(this.app().id);
   }
 
   protected reload(): void {
@@ -128,6 +171,8 @@ export class WebAppViewComponent {
     wv.setAttribute('src', app.url);
 
     wv.addEventListener('dom-ready', () => this.onDomReady());
+    // Clicks inside the page never reach our DOM, but the <webview> element takes focus.
+    wv.addEventListener('focus', () => this.focusPane());
     wv.addEventListener('did-start-loading', () => this.loading.set(true));
     wv.addEventListener('did-stop-loading', () => {
       this.loading.set(false);
@@ -156,11 +201,9 @@ export class WebAppViewComponent {
   private onDomReady(): void {
     const wv = this.webview!;
     this.ready = true;
-    wv.setAudioMuted(this.app().muted);
-    const dnd = this.settings.settings()?.doNotDisturb ?? false;
-    if (!this.app().notificationsEnabled || dnd) {
-      void wv.executeJavaScript(SILENCE_NOTIFICATIONS).catch(() => undefined);
-    }
+    wv.setAudioMuted(this.store.isMuted(this.app()));
+    // Installed on every page load (dom-ready fires again after each navigation).
+    void wv.executeJavaScript(NOTIFICATION_GATE + setNotificationsBlocked(this.notificationsBlocked())).catch(() => undefined);
     this.syncNavigation();
   }
 

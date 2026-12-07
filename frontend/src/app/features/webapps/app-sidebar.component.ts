@@ -23,9 +23,16 @@ interface ContextMenu {
   host: { '[class.compact]': 'compact()', '(document:click)': 'menu.set(null)' },
   template: `
     @if (store.activeAccount(); as account) {
-      <header [title]="account.email || account.name">
-        <span class="dot" [style.background]="account.color"></span>
-        @if (!compact()) { <span class="title">{{ account.name }}</span> }
+      <header>
+        @if (!compact()) {
+          <span class="dot" [style.background]="account.color"></span>
+          <span class="title" [title]="account.email || account.name">{{ account.name }}</span>
+        }
+        <button type="button" class="icon-btn collapse" (click)="toggleCompact()"
+                [title]="(compact() ? 'sidebar.expand' : 'sidebar.collapse') | t" [attr.aria-label]="(compact() ? 'sidebar.expand' : 'sidebar.collapse') | t"
+                [attr.aria-expanded]="!compact()">
+          <app-icon [name]="compact() ? 'panelOpen' : 'panelClose'" [size]="18" />
+        </button>
       </header>
       <nav aria-label="Web apps">
         @for (app of store.activeApps(); track app.id; let i = $index) {
@@ -33,7 +40,7 @@ interface ContextMenu {
                   [class.active]="app.id === store.activeAppId() && store.view() === 'apps'" [class.disabled]="!app.enabled"
                   [title]="app.name + (i < 9 ? ' (Ctrl+' + (i + 1) + ')' : '')"
                   (click)="store.selectApp(app.id)" (contextmenu)="openMenu($event, app)"
-                  (dragstart)="dragId = app.id" (dragover)="$event.preventDefault()" (drop)="drop(app)">
+                  (dragstart)="dragStart($event, app)" (dragend)="dragEnd()" (dragover)="$event.preventDefault()" (drop)="drop(app)">
             <app-tile [name]="app.name" [color]="app.color" [catalogId]="app.catalogId" [icon]="store.favicons()[app.id]" [size]="compact() ? 34 : 30" />
             @if (!compact()) { <span class="name">{{ app.name }}</span> }
             <span class="flags">
@@ -72,7 +79,9 @@ interface ContextMenu {
     header { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-bottom: 1px solid var(--fw-border); font-weight: 700; }
     :host.compact header { justify-content: center; padding: 0; }
     .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-    .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .collapse { margin-left: auto; color: var(--fw-text-muted); flex: none; }
+    :host.compact .collapse { margin: 0; }
     nav { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
     .app { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; border: 0;
       background: none; color: var(--fw-text); cursor: pointer; text-align: left; font: inherit; }
@@ -141,9 +150,29 @@ export class AppSidebarComponent {
     }
   }
 
+  protected toggleCompact(): void {
+    void this.settings.update({ compactSidebar: !this.compact() });
+  }
+
+  protected dragStart(event: DragEvent, app: WebApp): void {
+    this.dragId = app.id;
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', app.name);
+    }
+    // Next tick: changing the page during dragstart can make Chromium cancel the drag.
+    if (app.enabled) setTimeout(() => this.store.draggingAppId.set(app.id));
+  }
+
+  protected dragEnd(): void {
+    this.dragId = null;
+    this.store.draggingAppId.set(null);
+  }
+
   protected drop(target: WebApp): void {
     const from = this.dragId;
     this.dragId = null;
+    this.store.draggingAppId.set(null);
     if (!from || from === target.id) return;
     const ids = this.store.activeApps().map((a) => a.id).filter((id) => id !== from);
     ids.splice(ids.indexOf(target.id), 0, from);

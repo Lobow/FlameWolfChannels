@@ -1,4 +1,4 @@
-import { Account, AccountInput, DeleteResult } from '../models/account.model';
+import { Account, AccountInput, AccountPatch, Backup, DeleteResult } from '../models/account.model';
 import { Settings, Theme } from '../models/settings.model';
 import { CatalogApp, WebApp, WebAppInput, WebAppPatch } from '../models/webapp.model';
 
@@ -11,6 +11,8 @@ export abstract class AccountRepository {
   abstract list(): Promise<Account[]>;
   abstract create(input: AccountInput): Promise<Account>;
   abstract update(id: string, input: AccountInput): Promise<Account>;
+  /** Changes the account switches (sound, notifications, enabled). */
+  abstract patch(id: string, patch: AccountPatch): Promise<Account>;
   abstract remove(id: string): Promise<DeleteResult>;
   abstract reorder(ids: string[]): Promise<void>;
   /** Stores the account picture (PNG data URL); saved next to the database. */
@@ -34,4 +36,11 @@ export abstract class SettingsRepository {
 export abstract class CatalogRepository {
   abstract apps(): Promise<CatalogApp[]>;
   abstract themes(): Promise<Theme[]>;
+}
+
+export abstract class BackupRepository {
+  /** The whole configuration (settings, accounts with pictures, web apps). */
+  abstract export(): Promise<Backup>;
+  /** Replaces the whole configuration; returns the partitions to wipe. */
+  abstract import(backup: unknown): Promise<DeleteResult>;
 }

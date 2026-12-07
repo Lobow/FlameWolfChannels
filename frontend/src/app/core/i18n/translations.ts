@@ -30,6 +30,7 @@ const ptBR = {
   'rail.settings': 'Configurações',
   'rail.reportIssue': 'Reportar problema',
   'rail.sponsor': 'Apoiar o projeto',
+  'rail.accountDisabled': '{name} (desativada)',
 
   // account dialog
   'account.new': 'Nova conta',
@@ -48,6 +49,17 @@ const ptBR = {
   'account.deleteConfirm': 'Excluir',
   'account.created': 'Conta "{name}" criada.',
   'account.removed': 'Conta removida e sessão apagada.',
+  'account.options': 'Opções da conta',
+  'account.sound': 'Som',
+  'account.soundHelp': 'Reproduz o áudio dos web apps desta conta.',
+  'account.notifications': 'Notificações',
+  'account.notificationsHelp': 'Mostra notificações e contadores de não lidas desta conta.',
+  'account.enabled': 'Conta ativa',
+  'account.enabledHelp': 'Desativada, a conta continua na lista, mas seus web apps não são carregados.',
+  'account.editDetails': 'Editar conta…',
+  'account.disabledTitle': 'Conta desativada',
+  'account.disabledText': 'Os web apps de "{name}" estão parados. Ative a conta para voltar a usá-los.',
+  'account.enable': 'Ativar conta',
 
   // account picture
   'avatar.badType': 'Escolha uma imagem PNG, JPG, WEBP, GIF ou BMP.',
@@ -69,6 +81,8 @@ const ptBR = {
   'sidebar.removeTitle': 'Remover web app',
   'sidebar.removeMessage': 'Remover "{name}"?',
   'sidebar.removeIsolatedDetail': 'Os dados de login desta sessão isolada também serão apagados.',
+  'sidebar.collapse': 'Recolher barra lateral',
+  'sidebar.expand': 'Expandir barra lateral',
 
   // add web app dialog
   'addApp.title': 'Adicionar web app em {account}',
@@ -100,6 +114,12 @@ const ptBR = {
   'view.loadFailed': 'Não foi possível carregar {name}',
   'view.retry': 'Tentar novamente',
 
+  // split screen
+  'split.drop': 'Solte aqui para dividir a tela',
+  'split.dropHint': 'O app abre ao lado dos que já estão na tela.',
+  'split.close': 'Fechar painel',
+  'split.full': 'É possível mostrar até {max} apps lado a lado.',
+
   // welcome
   'welcome.title': 'Bem-vindo ao Flame Wolf Channels',
   'welcome.text':
@@ -108,6 +128,8 @@ const ptBR = {
   'welcome.noAppsTitle': 'Nenhum web app nesta conta',
   'welcome.noAppsText': 'Adicione apps do catálogo ou qualquer site. Faça login uma vez e a sessão fica salva para esta conta.',
   'welcome.addApp': 'Adicionar web app',
+  'welcome.or': 'ou',
+  'welcome.import': 'Importar configuração existente',
 
   // settings
   'settings.title': 'Configurações',
@@ -144,6 +166,19 @@ const ptBR = {
   'settings.support': 'Apoie o projeto',
   'settings.supportText': 'O Flame Wolf Channels é gratuito e de código aberto. Se ele te ajuda no dia a dia, considere pagar um café para o desenvolvedor.',
   'settings.supportButton': 'Buy me a coffee',
+
+  // backup
+  'backup.title': 'Backup da configuração',
+  'backup.text': 'Exporte contas, web apps, fotos e preferências para um arquivo JSON, ou importe um arquivo exportado antes. Logins, cookies e senhas não vão no arquivo.',
+  'backup.export': 'Exportar',
+  'backup.import': 'Importar',
+  'backup.exported': 'Configuração exportada.',
+  'backup.imported': 'Configuração importada.',
+  'backup.invalidFile': 'Este arquivo não é um backup válido do Flame Wolf Channels.',
+  'backup.tooBig': 'O arquivo é grande demais (máximo de 32 MB).',
+  'backup.replaceTitle': 'Importar configuração',
+  'backup.replaceMessage': 'Todas as contas, web apps e preferências atuais serão substituídos pelo conteúdo do arquivo. Os logins das contas que não estão no arquivo serão apagados.',
+  'backup.replaceConfirm': 'Importar e substituir',
 
   // language names (in the current UI language)
   'language.pt-BR': 'Português (Brasil)',
@@ -184,6 +219,7 @@ const enUS: Dictionary = {
   'rail.settings': 'Settings',
   'rail.reportIssue': 'Report an issue',
   'rail.sponsor': 'Support the project',
+  'rail.accountDisabled': '{name} (disabled)',
 
   'account.new': 'New account',
   'account.edit': 'Edit account',
@@ -201,6 +237,17 @@ const enUS: Dictionary = {
   'account.deleteConfirm': 'Delete',
   'account.created': 'Account "{name}" created.',
   'account.removed': 'Account removed and session erased.',
+  'account.options': 'Account options',
+  'account.sound': 'Sound',
+  'account.soundHelp': 'Plays audio from this account\'s web apps.',
+  'account.notifications': 'Notifications',
+  'account.notificationsHelp': 'Shows notifications and unread counters for this account.',
+  'account.enabled': 'Account enabled',
+  'account.enabledHelp': 'When disabled, the account stays in the list but its web apps are not loaded.',
+  'account.editDetails': 'Edit account…',
+  'account.disabledTitle': 'Account disabled',
+  'account.disabledText': 'The web apps of "{name}" are stopped. Enable the account to use them again.',
+  'account.enable': 'Enable account',
 
   'avatar.badType': 'Choose a PNG, JPG, WEBP, GIF or BMP image.',
   'avatar.tooBig': 'The image must be at most 10 MB.',
@@ -220,6 +267,8 @@ const enUS: Dictionary = {
   'sidebar.removeTitle': 'Remove web app',
   'sidebar.removeMessage': 'Remove "{name}"?',
   'sidebar.removeIsolatedDetail': 'The sign-in data of this isolated session will be erased too.',
+  'sidebar.collapse': 'Collapse sidebar',
+  'sidebar.expand': 'Expand sidebar',
 
   'addApp.title': 'Add web app to {account}',
   'addApp.sharedTitle': 'Account session',
@@ -248,6 +297,12 @@ const enUS: Dictionary = {
   'view.loadFailed': 'Could not load {name}',
   'view.retry': 'Try again',
 
+  // split screen
+  'split.drop': 'Drop here to split the screen',
+  'split.dropHint': 'The app opens next to the ones already on screen.',
+  'split.close': 'Close pane',
+  'split.full': 'You can show up to {max} apps side by side.',
+
   'welcome.title': 'Welcome to Flame Wolf Channels',
   'welcome.text':
     'Bring Gmail, WhatsApp, Slack and many more together in one place. Start by creating an account — each account has its own session, so you can use several Google accounts at the same time.',
@@ -255,6 +310,8 @@ const enUS: Dictionary = {
   'welcome.noAppsTitle': 'No web apps in this account',
   'welcome.noAppsText': 'Add apps from the catalog or any website. Sign in once and the session stays saved for this account.',
   'welcome.addApp': 'Add web app',
+  'welcome.or': 'or',
+  'welcome.import': 'Import an existing configuration',
 
   'settings.title': 'Settings',
   'settings.themes': 'Themes',
@@ -289,6 +346,19 @@ const enUS: Dictionary = {
   'settings.support': 'Support the project',
   'settings.supportText': 'Flame Wolf Channels is free and open source. If it helps you every day, consider buying the developer a coffee.',
   'settings.supportButton': 'Buy me a coffee',
+
+  // backup
+  'backup.title': 'Configuration backup',
+  'backup.text': 'Export accounts, web apps, pictures and preferences to a JSON file, or import a file you exported before. Sign-ins, cookies and passwords are never included.',
+  'backup.export': 'Export',
+  'backup.import': 'Import',
+  'backup.exported': 'Configuration exported.',
+  'backup.imported': 'Configuration imported.',
+  'backup.invalidFile': 'This file is not a valid Flame Wolf Channels backup.',
+  'backup.tooBig': 'The file is too large (32 MB maximum).',
+  'backup.replaceTitle': 'Import configuration',
+  'backup.replaceMessage': 'All current accounts, web apps and preferences will be replaced by the file\'s content. Sign-ins of accounts that are not in the file will be erased.',
+  'backup.replaceConfirm': 'Import and replace',
 
   'language.pt-BR': 'Portuguese (Brazil)',
   'language.en-US': 'English (US)',
