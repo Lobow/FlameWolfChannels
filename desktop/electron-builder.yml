@@ -25,12 +25,15 @@ win:
     - target: nsis
       arch: [x64, arm64]
     - target: portable
-      arch: [x64]
+      arch: [x64, arm64]
 nsis:
+  artifactName: flame-wolf-channels-${version}-win-setup-${arch}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
+portable:
+  artifactName: flame-wolf-channels-${version}-win-portable-${arch}.${ext}
 
 mac:
   icon: build/icon.png
