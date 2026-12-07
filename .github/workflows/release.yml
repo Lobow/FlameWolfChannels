@@ -56,7 +56,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26 # same toolchain as development (npm 12)
 
       - uses: actions/setup-go@v5
         with:
@@ -66,8 +66,16 @@ jobs:
       - name: Install dependencies
         shell: bash
         run: |
-          npm ci --prefix frontend
-          npm ci --prefix desktop
+          for dir in frontend desktop; do
+            log="$RUNNER_TEMP/npm-$dir.log"
+            if ! npm ci --prefix "$dir" >"$log" 2>&1; then
+              cat "$log"
+              # Surface the tail as an annotation (readable without opening the raw log).
+              msg=$(tail -n 25 "$log" | sed -e 's/%/%25/g' -e 's/\r//g' | awk 'BEGIN{ORS="%0A"}{print}')
+              echo "::error title=npm ci $dir failed::$msg"
+              exit 1
+            fi
+          done
 
       - name: Build frontend, desktop and backend
         shell: bash
