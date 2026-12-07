@@ -70,11 +70,14 @@ jobs:
           echo "node $(node -v) · npm $(npm -v)"
           for dir in frontend desktop; do
             log="$RUNNER_TEMP/npm-$dir.log"
-            if ! npm ci --prefix "$dir" >"$log" 2>&1; then
+            # `npm install` (not `ci`): the lock file pins every version, but npm's
+            # validation of optional WASM peers (@emnapi/*) differs per platform and
+            # `ci` rejects a lock file that is valid on the machine that wrote it.
+            if ! npm install --prefix "$dir" --no-audit --no-fund >"$log" 2>&1; then
               cat "$log"
               # Surface the tail as an annotation (readable without opening the raw log).
               msg=$( { echo "node $(node -v) npm $(npm -v)"; grep -m 25 'npm error' "$log"; } | sed -e 's/%/%25/g' -e 's/\r//g' | awk 'BEGIN{ORS="%0A"}{print}')
-              echo "::error title=npm ci $dir failed::$msg"
+              echo "::error title=npm install $dir failed::$msg"
               exit 1
             fi
           done
