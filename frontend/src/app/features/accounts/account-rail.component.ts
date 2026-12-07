@@ -7,7 +7,7 @@ import { AccountFormDialogComponent } from './account-form-dialog.component';
 import { TranslatePipe } from '../../core/i18n/i18n.service';
 import { DESKTOP_BRIDGE } from '../../core/bridge/desktop-bridge';
 
-export const ISSUES_URL = 'https://github.com/Lobow/FlameWolfChannels/issues';
+import { ISSUES_URL, SUPPORT_URL } from '../../core/links';
 
 /** Leftmost column: logo, accounts (identities) and global actions. */
 @Component({
@@ -36,6 +36,9 @@ export const ISSUES_URL = 'https://github.com/Lobow/FlameWolfChannels/issues';
       </button>
     </nav>
     <div class="actions">
+      <button type="button" class="icon-btn" [title]="'rail.sponsor' | t" [attr.aria-label]="'rail.sponsor' | t" (click)="openSponsor()">
+        <app-icon name="coffee" />
+      </button>
       <button type="button" class="icon-btn" [class.on]="settings.settings()?.doNotDisturb"
               [title]="(settings.settings()?.doNotDisturb ? 'rail.dndOn' : 'rail.dnd') | t"
               (click)="settings.update({ doNotDisturb: !settings.settings()?.doNotDisturb })">
@@ -91,6 +94,10 @@ export class AccountRailComponent {
   protected initials(account: Account): string {
     const parts = account.name.trim().split(/\s+/);
     return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
+  }
+
+  protected openSponsor(): void {
+    void this.bridge.app.openExternal(SUPPORT_URL);
   }
 
   protected reportIssue(): void {
