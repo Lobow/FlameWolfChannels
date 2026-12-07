@@ -40,9 +40,19 @@ jobs:
             files: release/*.dmg
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.tag || github.ref }}
+      # actions/checkout does not support SHA-256 repositories yet, so fetch by hand.
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        env:
+          REF: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          AUTH: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          basic=$(printf 'x-access-token:%s' "$AUTH" | base64 | tr -d '\n')
+          git -c http.extraheader="AUTHORIZATION: basic $basic" fetch -q --depth 1 origin "$REF"
+          git checkout -q FETCH_HEAD
+          git log -1 --oneline
 
       - uses: actions/setup-node@v4
         with:
@@ -86,9 +96,19 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.tag || github.ref }}
+      # actions/checkout does not support SHA-256 repositories yet, so fetch by hand.
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        env:
+          REF: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          AUTH: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          basic=$(printf 'x-access-token:%s' "$AUTH" | base64 | tr -d '\n')
+          git -c http.extraheader="AUTHORIZATION: basic $basic" fetch -q --depth 1 origin "$REF"
+          git checkout -q FETCH_HEAD
+          git log -1 --oneline
 
       - uses: actions/download-artifact@v4
         with:
